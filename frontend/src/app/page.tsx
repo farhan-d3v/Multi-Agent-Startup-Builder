@@ -2,67 +2,107 @@
 
 import { useState } from "react";
 
+type StartupResult = {
+  idea: string;
+  research: string;
+  product: string;
+  review: string;
+};
+
+type HistoryItem = {
+  id: string;
+  idea: string;
+};
+
 export default function Home() {
   const [idea, setIdea] = useState("");
-  const [result, setResult] = useState<{ idea: string; research: string; product: string } | null>(null);
+  const [result, setResult] = useState<StartupResult | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
 
-  const generatePlan = async () => {
-    try {
-      setLoading(true);
+  // CALL BACKEND
+  async function generateStartup() {
+    if (!idea) return;
 
-      const response = await fetch(
-        "http://localhost:5000/api/startup",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ idea }),
-        }
-      );
+    setLoading(true);
 
-      const data = await response.json();
+    const res = await fetch("http://localhost:5000/api/startup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idea }),
+    });
 
-      setResult(data);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const data = await res.json();
+
+    setResult(data.data);
+    setLoading(false);
+  }
+
+  // LOAD HISTORY
+  async function loadHistory() {
+    const res = await fetch("http://localhost:5000/api/startup/history");
+    const data = await res.json();
+    setHistory(data);
+    setShowHistory(true);
+  }
 
   return (
-    <main style={{ padding: "2rem" }}>
-      <h1>AI Startup Builder</h1>
+    <div className="container">
 
-      <textarea
-        rows={5}
-        style={{ width: "100%" }}
-        value={idea}
-        onChange={(e) => setIdea(e.target.value)}
-        placeholder="Enter your startup idea..."
-      />
+      {/* HISTORY ICON */}
+      <div className="historyIcon" onClick={loadHistory}>
+        📜
+      </div>
 
-      <br />
-      <br />
+      {/* CENTER AREA */}
+      <div className="centerBox">
+        
+        {!idea && !result && (
+          <h1 className="title">STARTUP BUILDER</h1>
+        )}
 
-      <button onClick={generatePlan}>
-        {loading ? "Generating..." : "Generate"}
-      </button>
+        <input
+          className="input"
+          placeholder="Enter your startup idea..."
+          value={idea}
+          onChange={(e) => setIdea(e.target.value)}
+        />
 
+        <button className="btn" onClick={generateStartup}>
+          {loading ? "Thinking..." : "Generate"}
+        </button>
+      </div>
+
+      {/* RESULT SECTION */}
       {result && (
-        <>
+        <div className="resultBox">
           <h2>Idea Analysis</h2>
-          <pre>{result.idea}</pre>
+          <p>{result.idea}</p>
 
-          <h2>Market Research</h2>
-          <pre>{result.research}</pre>
+          <h2>Research</h2>
+          <p>{result.research}</p>
 
           <h2>Product Plan</h2>
-          <pre>{result.product}</pre>
-        </>
+          <p>{result.product}</p>
+
+          <h2>Review</h2>
+          <p>{result.review}</p>
+        </div>
       )}
-    </main>
+
+      {/* HISTORY PANEL */}
+      {showHistory && (
+        <div className="historyPanel">
+          <h3>History</h3>
+          {history.map((item) => (
+            <div key={item.id} className="historyItem">
+              <p><b>Idea:</b> {item.idea}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+    </div>
   );
 }

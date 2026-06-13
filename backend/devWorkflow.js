@@ -3,6 +3,7 @@ require("dotenv").config();
 const ideaAgent = require("./agents/ideaAgent");
 const researchAgent = require("./agents/researchAgent");
 const productAgent = require("./agents/productAgent");
+const reviewAgent = require("./agents/reviewAgent");
 
 async function main() {
   const userIdea =
@@ -21,6 +22,9 @@ async function main() {
   const product = await productAgent(research);
 
   console.log(product);
+
+  const review = await reviewAgent(idea,research,product);
+  console.log(review);
 }
 
 main();
